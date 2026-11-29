@@ -1203,17 +1203,20 @@ static void brcmf_pcie_intr_disable(struct brcmf_pciedev_info *devinfo)
 {
 	brcmf_pcie_write_pcie32(devinfo, devinfo->reginfo->mailboxmask, 0);
 
-	devinfo->irq_ready = false;
+	WRITE_ONCE(devinfo->irq_ready, false);
 }
 
 
 static void brcmf_pcie_intr_enable(struct brcmf_pciedev_info *devinfo)
 {
+	/* Set irq_ready before unmasking: an interrupt that lands right after
+	 * the unmask must see it, or the IRQ thread leaves the dongle masked.
+	 */
+	WRITE_ONCE(devinfo->irq_ready, true);
+
 	brcmf_pcie_write_pcie32(devinfo, devinfo->reginfo->mailboxmask,
 			       devinfo->reginfo->int_d2h_db |
 			       devinfo->reginfo->int_fn0);
-
-	devinfo->irq_ready = true;
 }
 
 static void brcmf_pcie_hostready(struct brcmf_pciedev_info *devinfo)
@@ -1269,7 +1272,8 @@ static irqreturn_t brcmf_pcie_isr_thread(int irq, void *arg)
 			brcmf_pcie_poll_mb_data(devinfo);
 	}
 	if (devinfo->have_msi || status & devinfo->reginfo->int_d2h_db) {
-		if (devinfo->state == BRCMFMAC_PCIE_STATE_UP && devinfo->irq_ready)
+		if (devinfo->state == BRCMFMAC_PCIE_STATE_UP &&
+		    READ_ONCE(devinfo->irq_ready))
 			brcmf_proto_msgbuf_rx_trigger(&devinfo->pdev->dev);
 	}
 
