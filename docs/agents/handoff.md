@@ -58,6 +58,7 @@ Phase 1's last done-when item: **boot a self-built m1n1.** Never done; every boo
 ## Rules kept so far
 
 - One change per boot test; record release, board, firmware and pass/fail on the phase's issue.
+- For any bisect or firmware investigation, keep a hypothesis ledger per `docs/agents/hypotheses.md` (`docs/agents/ledgers/<investigation>.csv`).
 - Every value from evidence (ADT, register read, trace, fault log), never copied from G15S/G15G.
 - Never restore `boot.bin.old`. Check sha256 before moving any `boot.bin` into place.
 - These personal docs (`AGENTS.md`, `CLAUDE.md`, `docs/agents/`) live only on the fork's `agent-docs` branch and must never reach an omacom PR.
